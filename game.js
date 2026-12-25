@@ -198,6 +198,9 @@
       emitters: [
         { x: 860, y: 90, dx: -1, dy: 0 }
       ],
+      blockers: [
+        { w: 22, h: 90, x1: 360, y1: 40, x2: 360, y2: 140, speed: 0.9, phase: 0 }
+      ],
       mirrors: [
         { x: 160, y: 90, angle: 90, type: 'mirror' },
         { x: 160, y: 300, angle: 0, type: 'mirror' },
@@ -282,6 +285,10 @@
         { x: 860, y: 100, dx: -1, dy: 0 },
         { x: 560, y: 540, dx: 0, dy: -1 }
       ],
+      blockers: [
+        { w: 22, h: 85, x1: 440, y1: 30, x2: 440, y2: 130, speed: 1.1, phase: 0 },
+        { w: 90, h: 20, x1: 690, y1: 340, x2: 775, y2: 340, speed: 0.85, phase: 1.5 }
+      ],
       mirrors: [
         { x: 110, y: 240, angle: 0, type: 'mirror' },
         { x: 340, y: 240, angle: 45, type: 'splitter' },
@@ -340,7 +347,8 @@
       emitters: def.emitters.map(e => ({ ...e })),
       mirrors: def.mirrors.map(m => ({ ...m })),
       receivers: def.receivers.map(r => ({ ...r })),
-      gates: def.gates.map(g => ({ ...g, open: false }))
+      gates: def.gates.map(g => ({ ...g, open: false })),
+      blockers: (def.blockers || []).map(b => ({ ...b, x: b.x1, y: b.y1 }))
     };
     player.x = def.playerStart.x;
     player.y = def.playerStart.y;
@@ -452,6 +460,16 @@
         closestT = t;
         hitType = 'wall';
         hitObj = g;
+      }
+    }
+
+    // Moving Blockers (interrupt laser paths)
+    for (const b of level.blockers) {
+      const t = rayRectIntersect(ox, oy, dx, dy, b);
+      if (t !== null && t < closestT) {
+        closestT = t;
+        hitType = 'wall';
+        hitObj = b;
       }
     }
 
@@ -707,7 +725,7 @@
       vx = (vx / len) * player.speed * dt;
       vy = (vy / len) * player.speed * dt;
 
-      const obstacles = [...level.walls, ...level.gates.filter(g => !g.open)];
+      const obstacles = [...level.walls, ...level.gates.filter(g => !g.open), ...level.blockers];
 
       const nx = player.x + vx;
       if (!obstacles.some(o => circleRectCollide(nx, player.y, player.radius, o))) {
@@ -717,6 +735,16 @@
       if (!obstacles.some(o => circleRectCollide(player.x, ny, player.radius, o))) {
         player.y = ny;
       }
+    }
+
+    // Update Moving Blockers & recalculate lasers in real time
+    if (level.blockers.length > 0) {
+      for (const b of level.blockers) {
+        const t = 0.5 + 0.5 * Math.sin(animTime * b.speed + b.phase);
+        b.x = b.x1 + (b.x2 - b.x1) * t;
+        b.y = b.y1 + (b.y2 - b.y1) * t;
+      }
+      updateLasers();
     }
 
     // Check laser collision with player
@@ -1095,6 +1123,30 @@
       const flash = Math.abs(Math.sin(animTime * 12)) * 0.22;
       ctx.fillStyle = `rgba(255, 42, 85, ${flash})`;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // Moving Blockers & track rails
+    for (const b of level.blockers) {
+      ctx.save();
+      // Track rail line showing full movement range
+      ctx.strokeStyle = 'rgba(255, 184, 0, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(b.x1 + b.w / 2, b.y1 + b.h / 2);
+      ctx.lineTo(b.x2 + b.w / 2, b.y2 + b.h / 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Blocker shield body
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = 'rgba(255, 110, 0, 0.35)';
+      ctx.fillRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
+      ctx.strokeStyle = '#ff9500';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      ctx.restore();
     }
 
     // Drone Vision Cones
