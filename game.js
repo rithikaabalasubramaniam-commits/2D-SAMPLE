@@ -396,7 +396,7 @@
 
     const hx = ox + dx * closestT;
     const hy = oy + dy * closestT;
-    laserSegments.push({ x1: ox, y1: oy, x2: hx, y2: hy });
+    laserSegments.push({ x1: ox, y1: oy, x2: hx, y2: hy, dx, dy, hitType });
 
     if (hitType === 'receiver') {
       poweredReceivers.add(hitObj.id);
@@ -948,30 +948,86 @@
       ctx.restore();
     }
 
-    // Lasers
+    // Lasers with multi-layer glow, traveling photon pulses & impact flares
     for (const seg of laserSegments) {
+      const segLen = Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1);
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 42, 85, 0.35)';
-      ctx.lineWidth = 10;
       ctx.lineCap = 'round';
+
+      // Wide outer bloom
+      ctx.strokeStyle = 'rgba(255, 42, 85, 0.22)';
+      ctx.lineWidth = 14;
       ctx.beginPath();
       ctx.moveTo(seg.x1, seg.y1);
       ctx.lineTo(seg.x2, seg.y2);
       ctx.stroke();
 
+      // Mid glow
+      ctx.strokeStyle = 'rgba(255, 42, 85, 0.55)';
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(seg.x1, seg.y1);
+      ctx.lineTo(seg.x2, seg.y2);
+      ctx.stroke();
+
+      // Main beam
       ctx.strokeStyle = '#ff2a55';
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(seg.x1, seg.y1);
       ctx.lineTo(seg.x2, seg.y2);
       ctx.stroke();
 
-      ctx.strokeStyle = '#ffd1dc';
+      // Hot core
+      ctx.strokeStyle = '#ffe4ec';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(seg.x1, seg.y1);
       ctx.lineTo(seg.x2, seg.y2);
       ctx.stroke();
+
+      // Animated traveling energy pulses showing beam direction
+      const pulseSpacing = 70;
+      const pulseSpeed = 140;
+      const offset = (animTime * pulseSpeed) % pulseSpacing;
+      for (let d = offset; d < segLen; d += pulseSpacing) {
+        const px = seg.x1 + seg.dx * d;
+        const py = seg.y1 + seg.dy * d;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle directional chevron trailing behind pulse
+        if (d > 10) {
+          ctx.strokeStyle = 'rgba(255, 220, 230, 0.85)';
+          ctx.lineWidth = 1.5;
+          const angle = Math.atan2(seg.dy, seg.dx);
+          ctx.beginPath();
+          ctx.moveTo(px - Math.cos(angle - 0.6) * 6, py - Math.sin(angle - 0.6) * 6);
+          ctx.lineTo(px, py);
+          ctx.lineTo(px - Math.cos(angle + 0.6) * 6, py - Math.sin(angle + 0.6) * 6);
+          ctx.stroke();
+        }
+      }
+
+      // Impact / reflection flare at endpoint
+      if (seg.hitType) {
+        const flareColor = seg.hitType === 'receiver'
+          ? 'rgba(0, 255, 157, 0.8)'
+          : seg.hitType === 'mirror'
+            ? 'rgba(0, 240, 255, 0.8)'
+            : 'rgba(255, 100, 130, 0.85)';
+        const flareRadius = 8 + Math.sin(animTime * 16) * 2.5;
+        const fg = ctx.createRadialGradient(seg.x2, seg.y2, 1, seg.x2, seg.y2, flareRadius);
+        fg.addColorStop(0, '#ffffff');
+        fg.addColorStop(0.4, flareColor);
+        fg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(seg.x2, seg.y2, flareRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
