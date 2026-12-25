@@ -957,6 +957,36 @@
     drawAlarmBeacon(140, canvas.height - 22);
     drawAlarmBeacon(760, canvas.height - 22);
 
+    // Main Security Alarm Core status plate (top-center wall)
+    const alarmDisarmed = state === 'win';
+    const alarmTriggered = state === 'fail';
+    const plateColor = alarmDisarmed ? '#00ff9d' : '#ff2a55';
+    const plateText = alarmDisarmed
+      ? 'ALARM: DISABLED'
+      : alarmTriggered
+        ? 'ALARM: TRIGGERED!'
+        : `ALARM: ACTIVE  (${poweredReceivers.size}/${level.receivers.length} NODES)`;
+    ctx.save();
+    ctx.font = 'bold 12px Consolas, monospace';
+    const ptw = ctx.measureText(plateText).width;
+    const plx = canvas.width / 2 - ptw / 2 - 14;
+    const ply = 4;
+    ctx.fillStyle = 'rgba(6, 10, 19, 0.92)';
+    ctx.strokeStyle = plateColor;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(plx, ply, ptw + 28, 22);
+    ctx.strokeRect(plx, ply, ptw + 28, 22);
+    ctx.fillStyle = plateColor;
+    ctx.fillText(plateText, plx + 14, ply + 15);
+    ctx.restore();
+
+    // Emergency strobe overlay when alarm is triggered
+    if (alarmTriggered) {
+      const flash = Math.abs(Math.sin(animTime * 12)) * 0.22;
+      ctx.fillStyle = `rgba(255, 42, 85, ${flash})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
     // Drone Vision Cones
     for (const d of drones) {
       ctx.save();
