@@ -76,6 +76,9 @@
       this.playTone(440, 0.25, 'sawtooth', 0.15, 220);
       setTimeout(() => this.playTone(440, 0.25, 'sawtooth', 0.15, 220), 260);
     },
+    click() {
+      this.playTone(620, 0.04, 'sine', 0.07, 420);
+    },
     win() {
       this.playTone(523.25, 0.12, 'sine', 0.14);
       setTimeout(() => this.playTone(659.25, 0.12, 'sine', 0.14), 110);
@@ -1266,9 +1269,10 @@
       ctx.save();
       ctx.lineCap = 'round';
 
-      // Wide outer bloom
-      ctx.strokeStyle = 'rgba(255, 42, 85, 0.22)';
-      ctx.lineWidth = 14;
+      // Wide outer bloom with subtle breathing pulse
+      const bloomW = 13 + Math.sin(animTime * 9) * 2.5;
+      ctx.strokeStyle = 'rgba(255, 42, 85, 0.24)';
+      ctx.lineWidth = bloomW;
       ctx.beginPath();
       ctx.moveTo(seg.x1, seg.y1);
       ctx.lineTo(seg.x2, seg.y2);
