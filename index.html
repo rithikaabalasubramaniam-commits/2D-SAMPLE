@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LASER HACKER // Security Room Infiltration</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>LASER HACKER</h1>
+        <span class="tag">SEC-SYS v4.2</span>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="label">SECTOR</span>
+          <span id="hud-level" class="value">01 / 05</span>
+        </div>
+        <div class="stat-pill">
+          <span class="label">NODES</span>
+          <span id="hud-receivers" class="value">0 / 1</span>
+        </div>
+        <div class="stat-pill alarm-pill" id="alarm-pill">
+          <span class="label">ALARM</span>
+          <span id="hud-alarm" class="value">ARMED</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-reset" class="btn" title="Restart Sector (R)">↻ RESET</button>
+        <button id="btn-mute" class="btn" title="Toggle Audio (M)">🔊 AUDIO</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="game-canvas" width="900" height="580"></canvas>
+
+      <!-- Title / Start Overlay -->
+      <div id="overlay-start" class="overlay active">
+        <div class="modal">
+          <div class="modal-badge">CLASSIFIED INFILTRATION</div>
+          <h2>LASER HACKER</h2>
+          <p class="modal-desc">
+            Infiltrate the futuristic security room. Redirect the high-energy security lasers into the
+            <span class="cyan-text">Override Receivers</span> to disable the alarm.
+            Do <strong>not</strong> step into active red beams or drone vision cones.
+          </p>
+          <div class="controls-grid">
+            <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd> Move</div>
+            <div><kbd>E</kbd> or <kbd>Space</kbd> Rotate Nearby Mirror</div>
+            <div><kbd>Click</kbd> Rotate Mirror (when close)</div>
+            <div><kbd>R</kbd> Reset Sector</div>
+          </div>
+          <button id="btn-start" class="btn btn-primary">INITIATE BREACH</button>
+        </div>
+      </div>
+
+      <!-- Alarm Triggered Overlay -->
+      <div id="overlay-fail" class="overlay">
+        <div class="modal modal-danger">
+          <div class="modal-badge danger">BREACH DETECTED</div>
+          <h2>ALARM TRIGGERED</h2>
+          <p id="fail-reason" class="modal-desc">You crossed an active security laser.</p>
+          <button id="btn-retry" class="btn btn-danger">RETRY SECTOR (R)</button>
+        </div>
+      </div>
+
+      <!-- Sector Cleared Overlay -->
+      <div id="overlay-win" class="overlay">
+        <div class="modal modal-success">
+          <div class="modal-badge success">OVERRIDE COMPLETE</div>
+          <h2 id="win-title">ALARM DISABLED</h2>
+          <p id="win-desc" class="modal-desc">Security grid neutralized. Proceeding to next sector.</p>
+          <button id="btn-next" class="btn btn-primary">NEXT SECTOR</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer-bar">
+      <span id="level-subtitle">SECTOR 01: PERIMETER BREACH</span>
+      <span class="hint">Tip: Stand near a mirror/prism and press <kbd>E</kbd> or <kbd>Space</kbd> to rotate it 45°.</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
