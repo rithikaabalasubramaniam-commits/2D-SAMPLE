@@ -67,12 +67,16 @@
         </div>
       </div>
 
-      <!-- Alarm Triggered Overlay -->
+      <!-- Alarm Triggered / Game Over Overlay -->
       <div id="overlay-fail" class="overlay">
         <div class="modal modal-danger">
           <div class="modal-badge danger">BREACH DETECTED</div>
-          <h2>ALARM TRIGGERED</h2>
+          <h2>GAME OVER</h2>
           <p id="fail-reason" class="modal-desc">You crossed an active security laser.</p>
+          <div class="controls-grid" style="text-align: center; margin-bottom: 18px;">
+            <div>LEVEL<br><strong id="fail-level" style="color: var(--amber); font-size: 1.2rem; font-family: var(--font-mono);">01</strong></div>
+            <div>SCORE<br><strong id="fail-score" style="color: var(--cyan); font-size: 1.2rem; font-family: var(--font-mono);">0</strong></div>
+          </div>
           <button id="btn-retry" class="btn btn-danger">RETRY SECTOR (R)</button>
         </div>
       </div>

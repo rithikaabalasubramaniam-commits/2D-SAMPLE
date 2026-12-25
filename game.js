@@ -17,6 +17,8 @@
   const overlayFail = document.getElementById('overlay-fail');
   const overlayWin = document.getElementById('overlay-win');
   const failReason = document.getElementById('fail-reason');
+  const failLevel = document.getElementById('fail-level');
+  const failScore = document.getElementById('fail-score');
   const winTitle = document.getElementById('win-title');
   const winDesc = document.getElementById('win-desc');
   const winSectorScore = document.getElementById('win-sector-score');
@@ -707,6 +709,8 @@
     state = 'fail';
     SoundFX.alarm();
     failReason.textContent = reason;
+    if (failLevel) failLevel.textContent = String(currentLevelIdx + 1).padStart(2, '0');
+    if (failScore) failScore.textContent = totalScore;
     overlayFail.classList.add('active');
   }
 
