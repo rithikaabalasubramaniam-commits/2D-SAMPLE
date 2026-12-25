@@ -687,6 +687,7 @@
       loadLevel(currentLevelIdx + 1);
       state = 'playing';
     } else {
+      totalScore = 0;
       loadLevel(0);
       state = 'playing';
     }
