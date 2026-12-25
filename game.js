@@ -79,26 +79,23 @@
   // We use mirror normal angle: 45 deg reflects (1,0) -> (0,1), 135 deg reflects (1,0) -> (0,-1)
   const LEVELS = [
     {
-      name: 'SECTOR 01: PERIMETER BREACH',
-      playerStart: { x: 100, y: 470 },
+      name: 'SECTOR 01: TRAINING ROOM',
+      training: true,
+      playerStart: { x: 260, y: 400 },
       walls: [
         { x: 0, y: 0, w: 900, h: 20 },
         { x: 0, y: 560, w: 900, h: 20 },
         { x: 0, y: 0, w: 20, h: 580 },
-        { x: 880, y: 0, w: 20, h: 580 },
-        { x: 300, y: 20, w: 24, h: 320 },
-        { x: 560, y: 240, w: 24, h: 320 }
+        { x: 880, y: 0, w: 20, h: 580 }
       ],
       emitters: [
-        { x: 40, y: 120, dx: 1, dy: 0 }
+        { x: 60, y: 290, dx: 1, dy: 0 }
       ],
       mirrors: [
-        { x: 200, y: 120, angle: 0, type: 'mirror' },    // Rotate to 45 or 135 to send down
-        { x: 200, y: 440, angle: 90, type: 'mirror' },   // Send right
-        { x: 740, y: 440, angle: 0, type: 'mirror' }     // Send up to receiver
+        { x: 450, y: 290, angle: 0, type: 'mirror' } // Press E once (to 45°) to aim UP at receiver
       ],
       receivers: [
-        { id: 'r1', x: 740, y: 120, radius: 18 }
+        { id: 'r1', x: 450, y: 120, radius: 18 }
       ],
       gates: [],
       drones: []
@@ -256,6 +253,7 @@
     const def = LEVELS[idx];
     level = {
       name: def.name,
+      training: Boolean(def.training),
       walls: def.walls.map(w => ({ ...w })),
       emitters: def.emitters.map(e => ({ ...e })),
       mirrors: def.mirrors.map(m => ({ ...m })),
@@ -873,6 +871,27 @@
     drawFloorProps();
 
     if (!level) return;
+
+    // On-floor training guide for Sector 01
+    if (level.training) {
+      ctx.save();
+      ctx.font = 'bold 13px Consolas, monospace';
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.55)';
+      ctx.textAlign = 'center';
+      ctx.fillText('TRAINING: WALK TO THE MIRROR & PRESS [E] TO REDIRECT THE LASER UPWARD', canvas.width / 2, 505);
+      ctx.textAlign = 'left';
+
+      // Subtle dashed guide arrow from mirror to receiver
+      ctx.strokeStyle = 'rgba(0, 255, 157, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(450, 260);
+      ctx.lineTo(450, 148);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
 
     // Gates / Reinforced Blast Doors
     for (const g of level.gates) {
