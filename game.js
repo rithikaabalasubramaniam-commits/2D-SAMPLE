@@ -103,24 +103,36 @@
       drones: []
     },
     {
-      name: 'SECTOR 02: BASIC REDIRECTION',
-      playerStart: { x: 160, y: 420 },
+      name: 'SECTOR 02: DUAL CONDUIT',
+      playerStart: { x: 110, y: 490 },
       walls: [
         { x: 0, y: 0, w: 900, h: 20 },
         { x: 0, y: 560, w: 900, h: 20 },
         { x: 0, y: 0, w: 20, h: 580 },
         { x: 880, y: 0, w: 20, h: 580 },
-        { x: 600, y: 20, w: 24, h: 300 }
+        // Interior puzzle bulkheads
+        { x: 430, y: 20, w: 22, h: 220 },
+        { x: 430, y: 340, w: 22, h: 220 },
+        { x: 220, y: 250, w: 120, h: 22 },
+        { x: 560, y: 250, w: 120, h: 22 }
       ],
       emitters: [
-        { x: 60, y: 120, dx: 1, dy: 0 }
+        { x: 60, y: 120, dx: 1, dy: 0 },
+        { x: 840, y: 450, dx: -1, dy: 0, cycle: 4.5, onTime: 3.0, phase: 0 }
+      ],
+      blockers: [
+        { w: 20, h: 80, x1: 280, y1: 40, x2: 280, y2: 145, speed: 0.95, phase: 0 },
+        { w: 20, h: 80, x1: 600, y1: 350, x2: 600, y2: 460, speed: 1.05, phase: 1.2 }
       ],
       mirrors: [
-        { x: 450, y: 120, angle: 0, type: 'mirror' },   // Rotate to 135° to aim DOWN
-        { x: 450, y: 420, angle: 90, type: 'mirror' }   // Rotate to 135° to aim RIGHT
+        { x: 370, y: 120, angle: 0, type: 'mirror' },
+        { x: 370, y: 450, angle: 90, type: 'mirror' },
+        { x: 510, y: 450, angle: 0, type: 'mirror' },
+        { x: 510, y: 120, angle: 90, type: 'mirror' }
       ],
       receivers: [
-        { id: 'r1', x: 760, y: 420, radius: 18 }
+        { id: 'r1', x: 760, y: 120, radius: 18 },
+        { id: 'r2', x: 140, y: 380, radius: 18 }
       ],
       gates: [],
       drones: []
