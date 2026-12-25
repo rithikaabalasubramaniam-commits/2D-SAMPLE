@@ -14,6 +14,7 @@
   const levelSubtitle = document.getElementById('level-subtitle');
 
   const overlayStart = document.getElementById('overlay-start');
+  const overlayPause = document.getElementById('overlay-pause');
   const overlayFail = document.getElementById('overlay-fail');
   const overlayWin = document.getElementById('overlay-win');
   const failReason = document.getElementById('fail-reason');
@@ -25,10 +26,14 @@
   const winTotalScore = document.getElementById('win-total-score');
 
   const btnStart = document.getElementById('btn-start');
+  const btnPause = document.getElementById('btn-pause');
+  const btnResume = document.getElementById('btn-resume');
+  const btnPauseRestart = document.getElementById('btn-pause-restart');
   const btnRetry = document.getElementById('btn-retry');
   const btnNext = document.getElementById('btn-next');
   const btnReset = document.getElementById('btn-reset');
   const btnMute = document.getElementById('btn-mute');
+  const levelSelect = document.getElementById('level-select');
 
   // ==========================================
   // Web Audio Synthesizer
@@ -386,10 +391,12 @@
     levelTimeLeft = def.training ? null : (idx < 3 ? 90 : 120);
 
     hudLevel.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(LEVELS.length).padStart(2, '0')}`;
+    if (levelSelect) levelSelect.value = String(idx);
     levelSubtitle.textContent = def.name;
     hudAlarm.textContent = 'ARMED';
     alarmPill.classList.remove('disarmed');
 
+    overlayPause.classList.remove('active');
     overlayFail.classList.remove('active');
     overlayWin.classList.remove('active');
     updateLasers();
@@ -613,6 +620,8 @@
     } else if (k === 'q') {
       e.preventDefault();
       rotateNearestMirror(-1);
+    } else if (k === 'p' || k === 'escape') {
+      togglePause();
     } else if (k === 'r') {
       if (state === 'playing' || state === 'fail') {
         loadLevel(currentLevelIdx);
@@ -665,9 +674,42 @@
     }
   });
 
+  function togglePause() {
+    if (state === 'playing') {
+      state = 'paused';
+      overlayPause.classList.add('active');
+      if (btnPause) btnPause.textContent = '▶ RESUME';
+    } else if (state === 'paused') {
+      state = 'playing';
+      overlayPause.classList.remove('active');
+      if (btnPause) btnPause.textContent = '⏸ PAUSE';
+    }
+  }
+
   function toggleMute() {
     SoundFX.muted = !SoundFX.muted;
-    btnMute.textContent = SoundFX.muted ? '🔇 MUTED' : '🔊 AUDIO';
+    btnMute.textContent = SoundFX.muted ? '🔇' : '🔊';
+  }
+
+  if (btnPause) btnPause.addEventListener('click', togglePause);
+  if (btnResume) btnResume.addEventListener('click', togglePause);
+  if (btnPauseRestart) {
+    btnPauseRestart.addEventListener('click', () => {
+      SoundFX.init();
+      loadLevel(currentLevelIdx);
+      state = 'playing';
+      if (btnPause) btnPause.textContent = '⏸ PAUSE';
+    });
+  }
+  if (levelSelect) {
+    levelSelect.addEventListener('change', () => {
+      SoundFX.init();
+      const idx = parseInt(levelSelect.value, 10);
+      overlayStart.classList.remove('active');
+      loadLevel(idx);
+      state = 'playing';
+      if (btnPause) btnPause.textContent = '⏸ PAUSE';
+    });
   }
 
   btnStart.addEventListener('click', () => {

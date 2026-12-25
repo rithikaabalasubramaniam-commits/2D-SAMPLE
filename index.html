@@ -39,8 +39,18 @@
       </div>
 
       <div class="hud-actions">
+        <select id="level-select" class="btn" title="Select Level" aria-label="Select Level">
+          <option value="0">L1: Training</option>
+          <option value="1">L2: Dual Conduit</option>
+          <option value="2">L3: Gateway</option>
+          <option value="3">L4: Prism</option>
+          <option value="4">L5: Sentinel</option>
+          <option value="5">L6: Mainframe</option>
+          <option value="6">L7: Quantum</option>
+        </select>
+        <button id="btn-pause" class="btn" title="Pause / Resume (P)">⏸ PAUSE</button>
         <button id="btn-reset" class="btn" title="Restart Sector (R)">↻ RESET</button>
-        <button id="btn-mute" class="btn" title="Toggle Audio (M)">🔊 AUDIO</button>
+        <button id="btn-mute" class="btn" title="Toggle Audio (M)">🔊</button>
       </div>
     </header>
 
@@ -64,6 +74,19 @@
             <div><kbd>R</kbd> Reset Sector</div>
           </div>
           <button id="btn-start" class="btn btn-primary">INITIATE BREACH</button>
+        </div>
+      </div>
+
+      <!-- Paused Overlay -->
+      <div id="overlay-pause" class="overlay">
+        <div class="modal">
+          <div class="modal-badge">SYSTEM SUSPENDED</div>
+          <h2>PAUSED</h2>
+          <p class="modal-desc">Take a breath. Resume when you're ready to continue the infiltration.</p>
+          <div style="display: flex; gap: 10px; justify-content: center;">
+            <button id="btn-resume" class="btn btn-primary">RESUME</button>
+            <button id="btn-pause-restart" class="btn">RESTART</button>
+          </div>
         </div>
       </div>
 
