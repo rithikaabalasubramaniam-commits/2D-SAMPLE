@@ -17,6 +17,8 @@
   const failReason = document.getElementById('fail-reason');
   const winTitle = document.getElementById('win-title');
   const winDesc = document.getElementById('win-desc');
+  const winSectorScore = document.getElementById('win-sector-score');
+  const winTotalScore = document.getElementById('win-total-score');
 
   const btnStart = document.getElementById('btn-start');
   const btnRetry = document.getElementById('btn-retry');
@@ -270,6 +272,8 @@
   let drones = [];
   let animTime = 0;
   let lastTime = performance.now();
+  let totalScore = 0;
+  let movesThisLevel = 0;
 
   function loadLevel(idx) {
     currentLevelIdx = idx;
@@ -298,6 +302,7 @@
 
     poweredReceivers.clear();
     lastPoweredCount = 0;
+    movesThisLevel = 0;
 
     hudLevel.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(LEVELS.length).padStart(2, '0')}`;
     levelSubtitle.textContent = def.name;
@@ -482,6 +487,7 @@
     if (best) {
       best.angle = (best.angle + dir * 45 + 360) % 360;
       best.flash = 1.0;
+      movesThisLevel++;
       SoundFX.rotate();
       updateLasers();
     }
@@ -599,14 +605,21 @@
     SoundFX.win();
     hudAlarm.textContent = 'DISARMED';
     alarmPill.classList.add('disarmed');
+
+    const sectorScore = Math.max(200, 1000 - Math.max(0, movesThisLevel - 1) * 50);
+    totalScore += sectorScore;
+    if (winSectorScore) winSectorScore.textContent = sectorScore;
+    if (winTotalScore) winTotalScore.textContent = totalScore;
+
     if (currentLevelIdx + 1 >= LEVELS.length) {
       winTitle.textContent = 'SYSTEMS COMPROMISED';
-      winDesc.textContent = 'All 5 security sectors infiltrated! The mainframe alarm is completely disabled.';
+      winDesc.textContent = 'All security sectors infiltrated! The mainframe alarm is completely disabled.';
       btnNext.textContent = 'PLAY AGAIN';
     } else {
+      const nextNum = currentLevelIdx + 2;
       winTitle.textContent = 'ALARM DISABLED';
-      winDesc.textContent = 'Security grid neutralized. Proceeding to next sector.';
-      btnNext.textContent = 'NEXT SECTOR';
+      winDesc.textContent = `Security grid neutralized in ${movesThisLevel} rotation${movesThisLevel === 1 ? '' : 's'}.`;
+      btnNext.textContent = `CONTINUE TO LEVEL ${nextNum}`;
     }
     overlayWin.classList.add('active');
   }
