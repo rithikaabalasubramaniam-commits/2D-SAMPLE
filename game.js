@@ -6,6 +6,8 @@
 
   // HUD & Overlays
   const hudLevel = document.getElementById('hud-level');
+  const hudScore = document.getElementById('hud-score');
+  const hudTimer = document.getElementById('hud-timer');
   const hudReceivers = document.getElementById('hud-receivers');
   const hudAlarm = document.getElementById('hud-alarm');
   const alarmPill = document.getElementById('alarm-pill');
@@ -348,6 +350,7 @@
   let lastTime = performance.now();
   let totalScore = 0;
   let movesThisLevel = 0;
+  let levelTimeLeft = null; // null = no time pressure (Level 1)
 
   function loadLevel(idx) {
     currentLevelIdx = idx;
@@ -378,6 +381,7 @@
     poweredReceivers.clear();
     lastPoweredCount = 0;
     movesThisLevel = 0;
+    levelTimeLeft = def.training ? null : (idx < 3 ? 90 : 120);
 
     hudLevel.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(LEVELS.length).padStart(2, '0')}`;
     levelSubtitle.textContent = def.name;
@@ -392,6 +396,19 @@
 
   function updateHUD() {
     hudReceivers.textContent = `${poweredReceivers.size} / ${level.receivers.length}`;
+    if (hudScore) hudScore.textContent = totalScore;
+    if (hudTimer) {
+      if (levelTimeLeft === null) {
+        hudTimer.textContent = '∞';
+        hudTimer.style.color = '#00ff9d';
+      } else {
+        const secs = Math.max(0, Math.ceil(levelTimeLeft));
+        const m = Math.floor(secs / 60);
+        const s = String(secs % 60).padStart(2, '0');
+        hudTimer.textContent = `${m}:${s}`;
+        hudTimer.style.color = secs <= 15 ? '#ff2a55' : secs <= 30 ? '#ffb800' : '#00f0ff';
+      }
+    }
   }
 
   // ==========================================
@@ -728,6 +745,18 @@
   function update(dt) {
     animTime += dt;
     if (state !== 'playing') return;
+
+    // Sector countdown timer (Level 1 has no time pressure)
+    if (levelTimeLeft !== null) {
+      levelTimeLeft -= dt;
+      if (levelTimeLeft <= 0) {
+        levelTimeLeft = 0;
+        updateHUD();
+        triggerFail('Security lockdown timer expired!');
+        return;
+      }
+      updateHUD();
+    }
 
     // Player movement
     let vx = 0;
