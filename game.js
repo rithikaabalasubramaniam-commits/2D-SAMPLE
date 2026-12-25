@@ -101,7 +101,30 @@
       drones: []
     },
     {
-      name: 'SECTOR 02: SECURITY GATEWAY',
+      name: 'SECTOR 02: BASIC REDIRECTION',
+      playerStart: { x: 160, y: 420 },
+      walls: [
+        { x: 0, y: 0, w: 900, h: 20 },
+        { x: 0, y: 560, w: 900, h: 20 },
+        { x: 0, y: 0, w: 20, h: 580 },
+        { x: 880, y: 0, w: 20, h: 580 },
+        { x: 600, y: 20, w: 24, h: 300 }
+      ],
+      emitters: [
+        { x: 60, y: 120, dx: 1, dy: 0 }
+      ],
+      mirrors: [
+        { x: 450, y: 120, angle: 0, type: 'mirror' },   // Rotate to 135° to aim DOWN
+        { x: 450, y: 420, angle: 90, type: 'mirror' }   // Rotate to 135° to aim RIGHT
+      ],
+      receivers: [
+        { id: 'r1', x: 760, y: 420, radius: 18 }
+      ],
+      gates: [],
+      drones: []
+    },
+    {
+      name: 'SECTOR 03: SECURITY GATEWAY',
       playerStart: { x: 90, y: 290 },
       walls: [
         { x: 0, y: 0, w: 900, h: 20 },
