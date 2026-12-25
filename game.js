@@ -447,7 +447,7 @@
   // ==========================================
   // Interaction & Controls
   // ==========================================
-  function rotateNearestMirror(maxDist = 52) {
+  function rotateNearestMirror(dir = 1, maxDist = 52) {
     if (state !== 'playing') return;
     let best = null;
     let bestD = maxDist;
@@ -459,7 +459,8 @@
       }
     }
     if (best) {
-      best.angle = (best.angle + 45) % 360;
+      best.angle = (best.angle + dir * 45 + 360) % 360;
+      best.flash = 1.0;
       SoundFX.rotate();
       updateLasers();
     }
@@ -470,7 +471,10 @@
     keys[k] = true;
     if (k === 'e' || k === ' ') {
       e.preventDefault();
-      rotateNearestMirror();
+      rotateNearestMirror(1);
+    } else if (k === 'q') {
+      e.preventDefault();
+      rotateNearestMirror(-1);
     } else if (k === 'r') {
       if (state === 'playing' || state === 'fail') {
         loadLevel(currentLevelIdx);
@@ -496,6 +500,26 @@
     for (const m of level.mirrors) {
       if (Math.hypot(mx - m.x, my - m.y) < 26 && Math.hypot(player.x - m.x, player.y - m.y) < 75) {
         m.angle = (m.angle + 45) % 360;
+        SoundFX.rotate();
+        updateLasers();
+        break;
+      }
+    }
+  });
+
+  canvas.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    if (state !== 'playing') return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+
+    for (const m of level.mirrors) {
+      if (Math.hypot(mx - m.x, my - m.y) < 26 && Math.hypot(player.x - m.x, player.y - m.y) < 75) {
+        m.angle = (m.angle - 45 + 360) % 360;
+        m.flash = 1.0;
         SoundFX.rotate();
         updateLasers();
         break;
@@ -1090,6 +1114,15 @@
       ctx.save();
       ctx.translate(m.x, m.y);
 
+      if (m.flash > 0) {
+        m.flash = Math.max(0, m.flash - 0.06);
+        ctx.beginPath();
+        ctx.arc(0, 0, 18 + (1 - m.flash) * 16, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(0, 240, 255, ${m.flash * 0.8})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
       if (near && state === 'playing') {
         ctx.beginPath();
         ctx.arc(0, 0, 24, 0, Math.PI * 2);
@@ -1181,8 +1214,9 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Floating [E] prompt
-        const label = nearest.type === 'splitter' ? '[E] ROTATE PRISM' : '[E] ROTATE MIRROR';
+        // Floating [Q/E] prompt with current angle
+        const typeLabel = nearest.type === 'splitter' ? 'PRISM' : 'MIRROR';
+        const label = `[Q/E] ${typeLabel} ${nearest.angle}°`;
         ctx.font = 'bold 11px Consolas, monospace';
         const tw = ctx.measureText(label).width;
         const px = nearest.x - tw / 2 - 6;
