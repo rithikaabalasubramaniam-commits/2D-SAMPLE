@@ -169,7 +169,7 @@
       ],
       gates: [],
       emitters: [
-        { x: 40, y: 100, dx: 1, dy: 0 }
+        { x: 40, y: 100, dx: 1, dy: 0, cycle: 4.0, onTime: 2.6, phase: 0 }
       ],
       mirrors: [
         { x: 440, y: 100, angle: 0, type: 'mirror' },
@@ -281,9 +281,9 @@
         { x: 673, y: 220, w: 16, h: 120, unlockedBy: 'r2' }
       ],
       emitters: [
-        { x: 110, y: 40, dx: 0, dy: 1 },
+        { x: 110, y: 40, dx: 0, dy: 1, cycle: 4.2, onTime: 2.8, phase: 0 },
         { x: 860, y: 100, dx: -1, dy: 0 },
-        { x: 560, y: 540, dx: 0, dy: -1 }
+        { x: 560, y: 540, dx: 0, dy: -1, cycle: 3.6, onTime: 2.2, phase: 1.4 }
       ],
       blockers: [
         { w: 22, h: 85, x1: 440, y1: 30, x2: 440, y2: 130, speed: 1.1, phase: 0 },
@@ -516,6 +516,12 @@
     }
   }
 
+  function isEmitterActive(e) {
+    if (!e.cycle) return true;
+    const t = ((animTime + (e.phase || 0)) % e.cycle + e.cycle) % e.cycle;
+    return t < e.onTime;
+  }
+
   function updateLasers() {
     laserSegments = [];
     poweredReceivers.clear();
@@ -525,6 +531,7 @@
       laserSegments = [];
       poweredReceivers.clear();
       for (const e of level.emitters) {
+        if (!isEmitterActive(e)) continue;
         castRay(e.x, e.y, e.dx, e.dy, 0);
       }
       for (const g of level.gates) {
@@ -737,8 +744,9 @@
       }
     }
 
-    // Update Moving Blockers & recalculate lasers in real time
-    if (level.blockers.length > 0) {
+    // Update Moving Blockers & recalculate lasers in real time (also for timed emitters)
+    const hasTimed = level.emitters.some(e => Boolean(e.cycle));
+    if (level.blockers.length > 0 || hasTimed) {
       for (const b of level.blockers) {
         const t = 0.5 + 0.5 * Math.sin(animTime * b.speed + b.phase);
         b.x = b.x1 + (b.x2 - b.x1) * t;
@@ -1270,11 +1278,23 @@
       ctx.lineWidth = 1.5;
       ctx.strokeRect(6, -6, 12, 12);
 
-      // Glowing core lens
-      ctx.fillStyle = '#ff2a55';
+      // Glowing core lens (dims when timed emitter is charging)
+      const active = isEmitterActive(e);
+      ctx.fillStyle = active ? '#ff2a55' : '#475569';
       ctx.beginPath();
-      ctx.arc(0, 0, 5 + Math.sin(animTime * 8) * 0.8, 0, Math.PI * 2);
+      ctx.arc(0, 0, active ? 5 + Math.sin(animTime * 8) * 0.8 : 4, 0, Math.PI * 2);
       ctx.fill();
+
+      // Timing charge ring for pulsed/timed emitters
+      if (e.cycle) {
+        const phaseT = ((animTime + (e.phase || 0)) % e.cycle + e.cycle) % e.cycle;
+        const frac = active ? (e.onTime - phaseT) / e.onTime : (phaseT - e.onTime) / (e.cycle - e.onTime);
+        ctx.strokeStyle = active ? '#ff2a55' : '#ffb800';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
