@@ -242,7 +242,7 @@
   let currentLevelIdx = 0;
   let state = 'start'; // 'start' | 'playing' | 'fail' | 'win'
   let level = null;
-  let player = { x: 0, y: 0, radius: 13, speed: 210 };
+  let player = { x: 0, y: 0, radius: 13, speed: 210, facing: 0, walkPhase: 0 };
   let keys = {};
   let laserSegments = [];
   let poweredReceivers = new Set();
@@ -589,6 +589,8 @@
 
     if (vx !== 0 || vy !== 0) {
       const len = Math.hypot(vx, vy);
+      player.facing = Math.atan2(vy, vx);
+      player.walkPhase += dt * 10;
       vx = (vx / len) * player.speed * dt;
       vy = (vy / len) * player.speed * dt;
 
@@ -1101,26 +1103,95 @@
       ctx.restore();
     }
 
-    // Player (Stealth Operative)
+    // Interaction tether & floating prompt for nearest mirror/splitter
+    if (state === 'playing') {
+      let nearest = null;
+      let bestD = 52;
+      for (const m of level.mirrors) {
+        const d = Math.hypot(player.x - m.x, player.y - m.y);
+        if (d < bestD) {
+          bestD = d;
+          nearest = m;
+        }
+      }
+      if (nearest) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(player.x, player.y);
+        ctx.lineTo(nearest.x, nearest.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Floating [E] prompt
+        const label = nearest.type === 'splitter' ? '[E] ROTATE PRISM' : '[E] ROTATE MIRROR';
+        ctx.font = 'bold 11px Consolas, monospace';
+        const tw = ctx.measureText(label).width;
+        const px = nearest.x - tw / 2 - 6;
+        const py = nearest.y - 38;
+        ctx.fillStyle = 'rgba(6, 10, 19, 0.88)';
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 1;
+        ctx.fillRect(px, py, tw + 12, 18);
+        ctx.strokeRect(px, py, tw + 12, 18);
+        ctx.fillStyle = '#00f0ff';
+        ctx.fillText(label, px + 6, py + 13);
+        ctx.restore();
+      }
+    }
+
+    // Player (Hacker Operative)
     ctx.save();
     ctx.translate(player.x, player.y);
+
+    // Subtle stealth field halo
     ctx.beginPath();
-    ctx.arc(0, 0, player.radius + 4, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 240, 255, 0.15)';
+    ctx.arc(0, 0, player.radius + 6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.12)';
     ctx.fill();
 
+    ctx.rotate(player.facing);
+
+    // Animated shoulders / stride bob
+    const swing = Math.sin(player.walkPhase) * 2.5;
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
-    ctx.fillStyle = '#0b172a';
+    ctx.ellipse(-2, -9 + swing * 0.3, 5, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(-2, 9 - swing * 0.3, 5, 4, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#00f0ff';
-    ctx.lineWidth = 2.5;
     ctx.stroke();
 
+    // Cyber-deck backpack
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-12, -6, 7, 12);
+    ctx.strokeRect(-12, -6, 7, 12);
+    // Blinking uplink LED on backpack
+    ctx.fillStyle = Math.sin(animTime * 6) > 0 ? '#00ff9d' : '#064e3b';
     ctx.beginPath();
-    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#00f0ff';
+    ctx.arc(-9, 0, 1.8, 0, Math.PI * 2);
     ctx.fill();
+
+    // Tactical hoodie / head
+    ctx.fillStyle = '#0b172a';
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(1, 0, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing hacker visor / cyber goggles
+    ctx.fillStyle = '#00f0ff';
+    ctx.fillRect(6, -5.5, 4.5, 11);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(8, -4, 1.8, 8);
+
     ctx.restore();
   }
 
