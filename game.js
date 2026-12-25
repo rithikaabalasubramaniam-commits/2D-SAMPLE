@@ -646,53 +646,290 @@
   // ==========================================
   // Render Loop
   // ==========================================
+  function drawFloorProps() {
+    // Base metallic vault floor
+    const floorGrad = ctx.createRadialGradient(
+      canvas.width / 2, canvas.height / 2, 80,
+      canvas.width / 2, canvas.height / 2, 560
+    );
+    floorGrad.addColorStop(0, '#0f172a');
+    floorGrad.addColorStop(1, '#060a13');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Recessed floor panel grid
+    ctx.strokeStyle = 'rgba(38, 56, 94, 0.35)';
+    ctx.lineWidth = 1;
+    for (let x = 20; x < canvas.width - 20; x += 40) {
+      ctx.beginPath();
+      ctx.moveTo(x, 20);
+      ctx.lineTo(x, canvas.height - 20);
+      ctx.stroke();
+    }
+    for (let y = 20; y < canvas.height - 20; y += 40) {
+      ctx.beginPath();
+      ctx.moveTo(20, y);
+      ctx.lineTo(canvas.width - 20, y);
+      ctx.stroke();
+    }
+
+    // Corner panel cross-markers
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.12)';
+    for (let x = 60; x < canvas.width - 40; x += 80) {
+      for (let y = 60; y < canvas.height - 40; y += 80) {
+        ctx.fillRect(x - 1, y - 4, 2, 8);
+        ctx.fillRect(x - 4, y - 1, 8, 2);
+      }
+    }
+
+    // Subtle floor conduit cables from emitters toward receivers
+    if (level) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 8]);
+      for (const r of level.receivers) {
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x, canvas.height - 20);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Hazard zone markings around emitters
+      for (const e of level.emitters) {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.strokeStyle = 'rgba(255, 42, 85, 0.2)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-22, -22, 44, 44);
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawControlPanel(x, y, rotation = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotation);
+
+    // Console body
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-26, -10, 52, 20);
+    ctx.strokeRect(-26, -10, 52, 20);
+
+    // Left mini monitor
+    ctx.fillStyle = '#042f2e';
+    ctx.fillRect(-21, -6, 18, 12);
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-21, -6, 18, 12);
+
+    // Animated waveform bars on screen
+    ctx.fillStyle = '#00ff9d';
+    for (let i = 0; i < 4; i++) {
+      const h = 3 + Math.abs(Math.sin(animTime * 4 + i * 1.1)) * 6;
+      ctx.fillRect(-19 + i * 4, 4 - h, 2.5, h);
+    }
+
+    // Status LEDs
+    const colors = ['#00f0ff', '#ffb800', '#ff2a55', '#00ff9d'];
+    for (let i = 0; i < 4; i++) {
+      const blink = Math.sin(animTime * 3 + i * 2) > 0.2;
+      ctx.fillStyle = blink ? colors[i] : '#1e293b';
+      ctx.beginPath();
+      ctx.arc(4 + i * 6, -2, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Keypad strip
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(2, 3, 20, 4);
+    ctx.restore();
+  }
+
+  function drawSecurityCamera(x, y, baseAngle) {
+    const sweep = Math.sin(animTime * 0.9 + x * 0.01) * 0.45;
+    const angle = baseAngle + sweep;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Soft ambient scan cone (decorative)
+    ctx.save();
+    ctx.rotate(angle);
+    const coneGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, 95);
+    coneGrad.addColorStop(0, 'rgba(0, 240, 255, 0.12)');
+    coneGrad.addColorStop(1, 'rgba(0, 240, 255, 0)');
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 95, -0.28, 0.28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Wall mount bracket
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Camera housing
+    ctx.rotate(angle);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(-4, -5, 16, 10);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(10, -4, 4, 8);
+
+    // Blinking red recording LED
+    if (Math.sin(animTime * 5) > 0) {
+      ctx.fillStyle = '#ff2a55';
+      ctx.beginPath();
+      ctx.arc(6, -3, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawAlarmBeacon(x, y) {
+    const disarmed = state === 'win';
+    const triggered = state === 'fail';
+    const pulse = triggered
+      ? Math.abs(Math.sin(animTime * 14))
+      : 0.45 + 0.55 * Math.abs(Math.sin(animTime * 2.5));
+
+    const color = disarmed ? '#00ff9d' : '#ff2a55';
+    const glow = disarmed
+      ? `rgba(0, 255, 157, ${0.18 * pulse})`
+      : `rgba(255, 42, 85, ${(triggered ? 0.5 : 0.25) * pulse})`;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Halo glow
+    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, triggered ? 42 : 26);
+    grad.addColorStop(0, glow);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, triggered ? 42 : 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Siren housing
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Beacon dome
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.6 + 0.4 * pulse;
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
   function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Floor Grid
-    ctx.fillStyle = '#070b14';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = 'rgba(30, 45, 78, 0.35)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x <= canvas.width; x += 40) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvas.height);
-      ctx.stroke();
-    }
-    for (let y = 0; y <= canvas.height; y += 40) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvas.width, y);
-      ctx.stroke();
-    }
+    // Futuristic Vault Floor & Props
+    drawFloorProps();
 
     if (!level) return;
 
-    // Gates
+    // Gates / Reinforced Blast Doors
     for (const g of level.gates) {
       if (g.open) {
-        ctx.strokeStyle = 'rgba(0, 255, 157, 0.3)';
+        ctx.fillStyle = 'rgba(0, 255, 157, 0.06)';
+        ctx.fillRect(g.x, g.y, g.w, g.h);
+        ctx.strokeStyle = 'rgba(0, 255, 157, 0.35)';
+        ctx.lineWidth = 1.5;
         ctx.setLineDash([6, 6]);
         ctx.strokeRect(g.x, g.y, g.w, g.h);
         ctx.setLineDash([]);
       } else {
-        ctx.fillStyle = 'rgba(255, 184, 0, 0.25)';
+        // Closed heavy door frame
+        ctx.fillStyle = '#1f2937';
         ctx.fillRect(g.x, g.y, g.w, g.h);
+        ctx.fillStyle = 'rgba(255, 184, 0, 0.28)';
+        ctx.fillRect(g.x + 2, g.y + 2, g.w - 4, g.h - 4);
         ctx.strokeStyle = '#ffb800';
         ctx.lineWidth = 2;
         ctx.strokeRect(g.x, g.y, g.w, g.h);
+
+        // Caution stripes inside door
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(g.x, g.y, g.w, g.h);
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(255, 184, 0, 0.45)';
+        ctx.lineWidth = 3;
+        for (let sy = g.y - 20; sy < g.y + g.h + 20; sy += 14) {
+          ctx.beginPath();
+          ctx.moveTo(g.x, sy);
+          ctx.lineTo(g.x + g.w, sy + 12);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
+      // Door status LED at top & bottom
+      const ledColor = g.open ? '#00ff9d' : '#ff2a55';
+      ctx.fillStyle = ledColor;
+      ctx.beginPath();
+      ctx.arc(g.x + g.w / 2, g.y - 6, 3, 0, Math.PI * 2);
+      ctx.arc(g.x + g.w / 2, g.y + g.h + 6, 3, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // Walls
+    // Walls (Beveled metallic bulkheads with drop shadows)
     for (const w of level.walls) {
-      ctx.fillStyle = '#131c31';
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillRect(w.x + 4, w.y + 4, w.w, w.h);
+
+      const wallGrad = ctx.createLinearGradient(w.x, w.y, w.x, w.y + w.h);
+      wallGrad.addColorStop(0, '#1e2b45');
+      wallGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = wallGrad;
       ctx.fillRect(w.x, w.y, w.w, w.h);
-      ctx.strokeStyle = '#28395e';
+
+      ctx.strokeStyle = '#334b7a';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(w.x, w.y, w.w, w.h);
+
+      // Inner accent trim
+      if (w.w > 30 && w.h > 14) {
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.14)';
+        ctx.strokeRect(w.x + 3, w.y + 3, w.w - 6, w.h - 6);
+      }
+      ctx.restore();
     }
+
+    // Control Panels mounted along perimeter walls
+    drawControlPanel(200, 30, 0);
+    drawControlPanel(700, 30, 0);
+    drawControlPanel(450, canvas.height - 30, Math.PI);
+
+    // Sweeping Security Cameras in room corners
+    drawSecurityCamera(34, 34, Math.PI * 0.25);
+    drawSecurityCamera(canvas.width - 34, 34, Math.PI * 0.75);
+    drawSecurityCamera(canvas.width - 34, canvas.height - 34, -Math.PI * 0.75);
+
+    // Alarm System Beacons along walls
+    drawAlarmBeacon(450, 22);
+    drawAlarmBeacon(140, canvas.height - 22);
+    drawAlarmBeacon(760, canvas.height - 22);
 
     // Drone Vision Cones
     for (const d of drones) {
@@ -701,9 +938,9 @@
       ctx.moveTo(d.x, d.y);
       ctx.arc(d.x, d.y, d.visionRange, d.facing - d.visionAngle / 2, d.facing + d.visionAngle / 2);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(255, 42, 85, 0.14)';
+      ctx.fillStyle = 'rgba(255, 42, 85, 0.16)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 42, 85, 0.35)';
+      ctx.strokeStyle = 'rgba(255, 42, 85, 0.4)';
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
@@ -713,7 +950,7 @@
     for (const seg of laserSegments) {
       ctx.save();
       ctx.strokeStyle = 'rgba(255, 42, 85, 0.35)';
-      ctx.lineWidth = 9;
+      ctx.lineWidth = 10;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(seg.x1, seg.y1);
@@ -721,14 +958,14 @@
       ctx.stroke();
 
       ctx.strokeStyle = '#ff2a55';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.moveTo(seg.x1, seg.y1);
       ctx.lineTo(seg.x2, seg.y2);
       ctx.stroke();
 
       ctx.strokeStyle = '#ffd1dc';
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(seg.x1, seg.y1);
       ctx.lineTo(seg.x2, seg.y2);
@@ -736,15 +973,35 @@
       ctx.restore();
     }
 
-    // Emitters
+    // Laser Equipment (Emitters)
     for (const e of level.emitters) {
-      ctx.fillStyle = '#2a121b';
-      ctx.strokeStyle = '#ff2a55';
+      const ang = Math.atan2(e.dy, e.dx);
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.rotate(ang);
+
+      // Armored turret base
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(e.x, e.y, 12, 0, Math.PI * 2);
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+
+      // Barrel nozzle
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(6, -6, 12, 12);
+      ctx.strokeStyle = '#ff2a55';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(6, -6, 12, 12);
+
+      // Glowing core lens
+      ctx.fillStyle = '#ff2a55';
+      ctx.beginPath();
+      ctx.arc(0, 0, 5 + Math.sin(animTime * 8) * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     // Receivers
@@ -754,7 +1011,7 @@
       ctx.save();
       ctx.beginPath();
       ctx.arc(r.x, r.y, r.radius * pulse, 0, Math.PI * 2);
-      ctx.fillStyle = powered ? 'rgba(0, 255, 157, 0.25)' : 'rgba(0, 240, 255, 0.12)';
+      ctx.fillStyle = powered ? 'rgba(0, 255, 157, 0.28)' : 'rgba(0, 240, 255, 0.14)';
       ctx.fill();
       ctx.strokeStyle = powered ? '#00ff9d' : '#00f0ff';
       ctx.lineWidth = 2.5;
@@ -778,12 +1035,21 @@
       if (near && state === 'playing') {
         ctx.beginPath();
         ctx.arc(0, 0, 24, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(0, 240, 255, 0.6)';
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.65)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([4, 4]);
         ctx.stroke();
         ctx.setLineDash([]);
       }
+
+      // Base pedestal
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
       ctx.rotate((m.angle * Math.PI) / 180);
 
