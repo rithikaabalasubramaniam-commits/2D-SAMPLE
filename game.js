@@ -255,6 +255,61 @@
           visionAngle: Math.PI / 3.2
         }
       ]
+    },
+    {
+      name: 'SECTOR 07: QUANTUM VAULT',
+      playerStart: { x: 70, y: 500 },
+      walls: [
+        { x: 0, y: 0, w: 900, h: 20 },
+        { x: 0, y: 560, w: 900, h: 20 },
+        { x: 0, y: 0, w: 20, h: 580 },
+        { x: 880, y: 0, w: 20, h: 580 },
+        // Multi-chamber security bulkheads
+        { x: 210, y: 20, w: 22, h: 170 },
+        { x: 210, y: 290, w: 22, h: 270 },
+        { x: 450, y: 150, w: 22, h: 250 },
+        { x: 670, y: 20, w: 22, h: 200 },
+        { x: 670, y: 340, w: 22, h: 220 },
+        { x: 310, y: 400, w: 140, h: 22 },
+        { x: 520, y: 120, w: 150, h: 22 }
+      ],
+      gates: [
+        { x: 213, y: 190, w: 16, h: 100, unlockedBy: 'r1' },
+        { x: 673, y: 220, w: 16, h: 120, unlockedBy: 'r2' }
+      ],
+      emitters: [
+        { x: 110, y: 40, dx: 0, dy: 1 },
+        { x: 860, y: 100, dx: -1, dy: 0 },
+        { x: 560, y: 540, dx: 0, dy: -1 }
+      ],
+      mirrors: [
+        { x: 110, y: 240, angle: 0, type: 'mirror' },
+        { x: 340, y: 240, angle: 45, type: 'splitter' },
+        { x: 340, y: 90, angle: 90, type: 'mirror' },
+        { x: 560, y: 280, angle: 0, type: 'splitter' },
+        { x: 780, y: 100, angle: 90, type: 'mirror' },
+        { x: 780, y: 280, angle: 45, type: 'mirror' }
+      ],
+      receivers: [
+        { id: 'r1', x: 110, y: 460, radius: 18 },
+        { id: 'r2', x: 340, y: 490, radius: 18 },
+        { id: 'r3', x: 560, y: 70, radius: 18 },
+        { id: 'r4', x: 780, y: 490, radius: 18 }
+      ],
+      drones: [
+        {
+          waypoints: [{ x: 290, y: 160 }, { x: 400, y: 340 }],
+          speed: 95,
+          visionRange: 115,
+          visionAngle: Math.PI / 3.4
+        },
+        {
+          waypoints: [{ x: 540, y: 460 }, { x: 630, y: 200 }],
+          speed: 105,
+          visionRange: 115,
+          visionAngle: Math.PI / 3.4
+        }
+      ]
     }
   ];
 
